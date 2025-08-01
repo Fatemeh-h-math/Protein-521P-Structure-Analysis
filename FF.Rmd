@@ -1,0 +1,968 @@
+---
+title: "Protein(521P) Structure Analysis"
+author: "Author: Fatemeh heidary"
+date: "May - 2020"
+output:
+  pdf_document:
+    latex_engine: xelatex
+    toc: true
+    toc_depth: 6
+  Syntax with more options:
+    highlight: tango  
+fontsize: 16pt
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+# Section 1
+# Introduction
+#when amino acidsThey bind together to form a protein, neutralizing the amino acid group and the carboxylic acid group. For this reason, the side chains of amino acids determine the acidity and play properties of proteins. Therefore, amino acids are usually classified by two main chemical properties of the side chain:Group R load: The side chain load determines whether the protein acts as a weak acid or a weak base.Polarity of group R: The polarity of group R indicates the tendency of amino acids to interact with water at neutral pH These properties interact
+#Amino acids affect other structures in the protein as well as their interaction with other proteins. For example, water-soluble proteins have levels rich in polar amino acids such as serine and threonine. In contrast, integral membrane proteins often have hydrophobic amino acids (which do not tend to interact with water) in their inner part, which can cause them to be located in the lipid layer of the cell membrane.
+#Proteins that must bind to positively charged molecules have levels rich in negatively charged amino acids such as glutamate and aspartate, while proteins attached to negatively charged molecules have levels of positively charged amino acids such as lysine and They have arginine.
+
+
+# read.pdb
+```{r}
+library("bio3d")
+pdb<-read.pdb("c:/Users/Moon/Desktop/data.R/protein.structure.analysis/521P.pdb")
+            
+```
+
+
+#Class & attributes of pdb-521p
+```{r}
+class(pdb)
+attributes(pdb)
+```
+
+
+#Check the data
+```{r}
+head(pdb$atom)
+class(pdb$atom)
+
+```
+
+
+# Select C-alphas of chains A 
+
+```{r}
+atom_elety<-pdb$atom[pdb$atom$elety=="CA",]
+
+```
+
+
+
+# Section 2
+# Selected xyz coordinates and resid and Grouping data.frame into categories "H","P","S","C"
+```{r}
+
+h<-c("ALA","MET","TYR","VAL","ILE","LEU","PHE","TRP")
+p<-c("PRO","GLY")
+c<-c("CYS")
+s<-c("GLU","ASP","GLN","ASN","SER","THR","ARG","HIS","LYS")
+atom.h<-atom_elety[(atom_elety$resid  %in%  h),c("resid","x","y","z")]
+.rowNamesDF(atom.h,make.names=T) <-atom.h$resid 
+
+
+atom.p<-atom_elety[(atom_elety$resid  %in%  p),c("resid","x","y","z")]
+.rowNamesDF(atom.p,make.names=T) <-atom.p$resid
+
+
+atom.s<-atom_elety[(atom_elety$resid  %in%  s),c("resid","x","y","z")]
+.rowNamesDF(atom.s,make.names=T) <-atom.s$resid 
+
+atom.c<-atom_elety[(atom_elety$resid  %in%  c),c("resid","x","y","z")]
+.rowNamesDF(atom.c,make.names=T) <-atom.c$resid 
+
+
+```
+
+
+
+# Molecular display of hydrophobic amino acids
+```{r}
+library(igraph)
+dis1<-(dist(atom.h[,c("x","y","z")],method="euclidean"))
+M1<-as.matrix(dis1)
+for(i in 1:nrow(M1))
+for(j in 1:ncol(M1))
+{if (M1[i,j]> 15.000000)
+ {
+  M1[i,j]=0
+}
+else
+{ M1[i,j]=1
+  }
+  }
+dim(M1)
+atom.h.graph<-graph_from_incidence_matrix(M1)
+plot(atom.h.graph,vertex.color="gold2",vertex.label=NA,main="hydrophobic amino acids")
+```
+
+
+
+## Number of edges & vertices & edge-density and Determining the diameter of graph
+#Hydrophobic amino acids
+```{r}
+vcount(atom.h.graph)
+ecount(atom.h.graph)
+diameter(atom.h.graph)
+edge_density(atom.h.graph)
+diam<-get_diameter(atom.h.graph,directed = T)
+as.vector(diam)
+vertex.attributes(atom.h.graph)
+edge.attributes(atom.h.graph)
+graph_attr(atom.h.graph)
+
+```
+
+
+
+
+
+## Histogram of hydrophobic amino acids
+```{r}
+deg.h<-degree(atom.h.graph)
+hist(deg.h,breaks = 0:vcount(atom.h.graph),main="Histogram of hydrophobic amino acids node degree",col="yellow1",xlim=c(0,55),ylim = c(0,12))
+```
+
+
+
+## Disply amino asid of group h by degree size of the nodes
+```{r}
+library(igraph)
+plot(atom.h.graph,vertex.size=1*deg.h,vertex.color="gold",main="disply amino asid of group h by degree size")
+```
+
+
+
+## Centrality 
+#This is helpful for calculating all centralities may be a resource-intensive and timconsuming task.
+```{r}
+deg.h<-centr_degree(atom.h.graph,normalized = T)
+deg.h
+```
+
+
+
+#Inverse of node's average distance to others in the network
+```{r}
+max(closeness(atom.h.graph,weights = NA))
+min(closeness(atom.h.graph,weights = NA))
+```
+
+
+
+
+#Number of geodesics that through the node or the edge.
+```{r}
+max(betweenness(atom.h.graph,directed = T,weights = NA))
+min(betweenness(atom.h.graph,directed = T,weights = NA))
+```
+
+
+## Distance
+#The mean of the shortest distance between each pair of nodes in the network .we can also find the lenghth of all shortest path in the graph.
+```{r}
+mean_distance(atom.h.graph)
+```
+
+
+## Co-citation
+#Co-citation(for a couple of nodes,how many shared nominations they have)
+```{r}
+max(cocitation(atom.h.graph))
+min(cocitation(atom.h.graph))
+```
+
+
+
+#Plot of the cliques with max number of nodes.
+```{r}
+library(igraph)
+vcol<-rep("gray80",vcount(atom.h.graph))
+vcol[unlist(largest_cliques(atom.h.graph))]<-"plum"
+plot(atom.h.graph,vertex.label=NA,vertex.color=vcol,main="cliques of hydrophobi amino acids with max number of nodes")
+```
+
+
+
+## Hubs
+#Hubs were expected to contain catalogs with a large number of outgoing links;while authorities would get many incoming links from hubs,presumably because of their high-quality relevant information.
+```{r}
+library(igraph)
+hs<-hub_score(atom.h.graph,weights = NA)
+as<-authority_score(atom.h.graph,weights = NA)
+par(mfrow=c(1,2))
+plot(atom.h.graph,main="Hubs",vertex.color="pink")
+plot(atom.h.graph,main="Authorities",vertex.color="sky blue")
+```
+
+
+
+# Molecular display of amino acids of group "P"
+```{r}
+library(igraph)
+dis2<-(dist(atom.p[,c("x","y","z")],method="euclidean"))
+M2<-as.matrix(dis2)
+for(i in 1:nrow(M2))
+for(j in 1:ncol(M2))
+{if (M2[i,j]> 15.000000)
+ {
+  M2[i,j]=0
+}
+else
+{ M2[i,j]=1
+  }
+  }
+dim(M2)
+atom.p.graph<-graph_from_incidence_matrix(M2)
+plot(atom.p.graph,vertex.color="pink",main="amino acids af group p")
+
+```
+
+
+
+## Number of edges & vertices & edge-density and Determining the diameter of graph
+#Amino acids of group "P"
+```{r}
+vcount(atom.p.graph)
+ecount(atom.p.graph)
+diameter(atom.p.graph)
+edge_density(atom.p.graph)
+diam<-get_diameter(atom.p.graph,directed = T)
+as.vector(diam)
+```
+
+
+
+## Histogram of node degree of amino acids group "P"
+```{r}
+deg.p<-degree(atom.p.graph)
+hist(deg.p,breaks =0:vcount(atom.p.graph),xlim=c(0,10),ylim=c(0,10),main="Distribution of degrees of amino acid nodes of group p",col="violetred")
+
+```
+
+
+
+
+## Disply amino asid of group p by degree size of the nodes
+```{r}
+library(igraph)
+plot(atom.p.graph,vertex.size=5*deg.p,vertex.color="orange",main="disply amino asid of group p by degree size")
+```
+
+
+
+## Centrality 
+#This is helpful for calculating all centralities may be a resource-intensive and timconsuming task.
+```{r}
+deg.p<-centr_degree(atom.p.graph,normalized = T)
+deg.p
+```
+
+
+
+#Inverse of node's average distance to others in the network
+```{r}
+max(closeness(atom.p.graph,weights = NA))
+min(closeness(atom.p.graph,weights = NA))
+
+```
+
+
+
+#Number of geodesics that through the node or the edge.
+```{r}
+max(betweenness(atom.p.graph,directed = T,weights = NA))
+min(betweenness(atom.p.graph,directed = T,weights = NA))
+
+max(edge.betweenness(atom.p.graph,directed = T,weights = NA))
+min(edge.betweenness(atom.p.graph,directed = T,weights = NA))
+```
+
+
+
+## Hubs
+#Hubs were expected to contain catalogs with a large number of outgoing links;while authorities would get many incoming links from hubs,presumably because of their high-quality relevant information.
+```{r}
+library(igraph)
+hs<-hub_score(atom.p.graph,weights = NA)
+as<-authority_score(atom.p.graph,weights = NA)
+par(mfrow=c(1,2))
+plot(atom.p.graph,main="Hubs",vertex.color="pink",vertex.size=5*deg.p$res)
+plot(atom.p.graph,main="Authorities",vertex.color="green",vertex.size=5*deg.p$res)
+
+```
+
+
+## Distance
+#The mean of the shortest distance between each pair of nodes in the network .we can also find the lenghth of all shortest path in the graph.
+```{r}
+mean_distance(atom.p.graph)
+```
+
+
+## CO-citation
+#CO-citation(for a couple of nodes,how many shared nominations they have)
+```{r}
+max(cocitation(atom.p.graph))
+min(cocitation(atom.p.graph))
+```
+
+
+
+
+## Plot of the cliques with max number of nodes.
+```{r}
+library(igraph)
+vcol<-rep("gray80",vcount(atom.p.graph))
+vcol[unlist(largest_cliques(atom.p.graph))]<-"purple"
+plot(atom.p.graph,vertex.label=NA,vertex.color=vcol,main="Display of amino asid of group p by large cliques")
+```
+
+
+
+
+## Community detection based on edge betweenness
+```{r}
+ceb<-cluster_edge_betweenness(atom.p.graph)
+dendPlot(ceb,mode="hclust")
+```
+
+
+
+
+# Molecular display of amino acids of group "S"
+```{r}
+library(igraph)
+dis3<-(dist(atom.s[,c("x","y","z")],method="euclidean"))
+M3<-as.matrix(dis3)
+for(i in 1:nrow(M3))
+for(j in 1:ncol(M3))
+{if (M3[i,j]> 15.000000)
+ {
+  M3[i,j]=0
+}
+else
+{ M3[i,j]=1
+  }
+}
+dim(M3)
+atom.s.graph<-graph_from_incidence_matrix(M3)
+plot(atom.s.graph,vertex.color="plum",main="amino acids of group s")
+```
+
+
+
+## Number of edges & vertices & edge-density and Determining the diameter of graph
+#Amino acids of group "S"
+```{r}
+vcount(atom.s.graph)
+ecount(atom.s.graph)
+diameter(atom.s.graph)
+edge_density(atom.s.graph)
+diam<-get_diameter(atom.s.graph,directed = T)
+as.vector(diam)
+edge_density(atom.s.graph)
+
+```
+
+
+
+## Histogram of amino acids node degree of group S
+```{r}
+deg.s<-degree(atom.s.graph)
+hist(deg.s,breaks = 0:vcount(atom.s.graph),xlim=c(0,55),ylim=c(0,25),main="Histogram of node degree of group s",col="plum")
+```
+
+
+
+## Disply amino asid of group S by degree size
+```{r}
+library(igraph)
+plot(atom.s.graph,vertex.size=1*deg.s,vertex.color="orange",main="disply amino asid of group S by degree size")
+```
+
+
+
+## Centrality 
+#This is helpful for calculating all centralities may be a resource-intensive and timconsuming task.
+```{r}
+deg.s<-centr_degree(atom.s.graph,normalized = T)
+deg.s
+
+```
+
+
+## CO-citation
+#CO-citation(for a couple of nodes,how many shared nominations they have)
+```{r}
+max(cocitation(atom.s.graph))
+```
+
+
+
+## Distance
+#The mean of the shortest distance between each pair of nodes in the network .we can also find the lenghth of all shortest path in the graph.
+```{r}
+max(distances(atom.s.graph,weights = NA))
+mean_distance(atom.s.graph)
+```
+
+
+## Hubs
+#Hubs were expected to contain catalogs with a large number of outgoing links;while authorities would get many incoming links from hubs,presumably because of their high-quality relevant information.
+```{r}
+library(igraph)
+hs<-hub_score(atom.s.graph,weights = NA)
+as<-authority_score(atom.s.graph,weights = NA)
+par(mfrow=c(1,2))
+plot(atom.s.graph,main="Hubs",vertex.color="pink",vertex.size=1*deg.s$res)
+plot(atom.s.graph,main="Authorities",vertex.color="green",vertex.size=1*deg.s$res)
+```
+
+
+
+## Plot of the cliques with max number of nodes.
+```{r}
+library(igraph)
+vcol<-rep("gray80",vcount(atom.s.graph))
+vcol[unlist(largest_cliques(atom.s.graph))]<-"royal blue"
+plot(atom.s.graph,vertex.label=NA,vertex.color=vcol,main="Display of amino asid of group S by large cliques")
+```
+
+
+
+#Inverse of node's average distance to others in the network
+```{r}
+max(closeness(atom.s.graph,weights = NA))
+min(closeness(atom.s.graph,weights = NA))
+
+```
+
+
+
+#Number of geodesics that through the node or the edge.
+```{r}
+max(betweenness(atom.s.graph,directed = T,weights = NA))
+min(betweenness(atom.s.graph,directed = T,weights = NA))
+
+max(edge.betweenness(atom.s.graph,directed = T,weights = NA))
+min(edge.betweenness(atom.s.graph,directed = T,weights = NA))
+```
+
+
+
+# Molecular display of amino acids of group "C"
+```{r}
+library(igraph)
+dis4<-(dist(atom.c[,c("x","y","z")],method="euclidean"))
+M4<-as.matrix(dis4)
+for(i in 1:nrow(M4))
+for(j in 1:ncol(M4))
+{if (M4[i,j]> 15.000000)
+ {
+  M4[i,j]=0
+}
+else
+{ M4[i,j]=1
+  }
+  }
+dim(M4)
+atom.c.graph<-graph_from_incidence_matrix(M4)
+plot(atom.c.graph,vertex.color="red",main="amino acids of group c")
+```
+
+
+
+## Number of edges & vertices & edge-density and Determining the diameter of graph
+#Amino acids of group "C"
+```{r}
+vcount(atom.c.graph)
+ecount(atom.c.graph)
+diameter(atom.c.graph)
+edge_density(atom.c.graph)
+diam<-get_diameter(atom.c.graph,directed = T)
+as.vector(diam)
+class(diam)
+```
+
+
+
+
+## Histogram of amino acids node degree of group "C"
+```{r}
+deg.c<-degree(atom.c.graph)
+hist(deg.c,breaks =0:vcount(atom.c.graph),main="Histogram of amino acids node degree of group C",col="pink",ylim=c(0,7),xlim=c(0,6))
+```
+
+
+## Disply amino asid of group c by degree size
+```{r}
+library(igraph)
+plot(atom.c.graph,vertex.size=20*deg.c,vertex.color="pink",main="disply amino asid of group c by degree size")
+```
+
+
+
+## Centrality 
+#This is helpful for calculating all centralities may be a resource-intensive and timconsuming task.
+```{r}
+deg.c<-centr_degree(atom.c.graph,normalized = T)
+deg.c
+```
+
+
+
+#Inverse of node's average distance to others in the network
+```{r}
+max(closeness(atom.c.graph,weights = NA))
+min(closeness(atom.c.graph,weights = NA))
+
+```
+
+
+
+#Number of geodesics that through the node or the edge.
+```{r}
+max(betweenness(atom.c.graph,directed = T,weights = NA))
+min(betweenness(atom.c.graph,directed = T,weights = NA))
+
+max(edge.betweenness(atom.c.graph,directed = T,weights = NA))
+min(edge.betweenness(atom.c.graph,directed = T,weights = NA))
+```
+
+
+## Hubs
+#Hubs were expected to contain catalogs with a large number of outgoing links;while authorities would get many incoming links from hubs,presumably because of their high-quality relevant information
+```{r}
+library(igraph)
+hs<-hub_score(atom.c.graph,weights = NA)
+as<-authority_score(atom.c.graph,weights = NA)
+par(mfrow=c(1,2))
+plot(atom.c.graph,main="Hubs",vertex.color="pink")
+plot(atom.c.graph,main="Authorities",vertex.color="green")
+```
+
+
+## Distance
+#The mean of the shortest distance between each pair of nodes in the network .we can also find the lenghth of all shortest path in the graph.
+```{r}
+max(distances(atom.c.graph,weights = NA))
+min(distances(atom.c.graph,weights = NA))
+
+mean_distance(atom.c.graph)
+```
+
+
+## CO-citation
+#CO-citation(for a couple of nodes,how many shared nominations they have)
+```{r}
+max(cocitation(atom.c.graph))
+min(cocitation(atom.c.graph))
+```
+
+
+
+# Section 3
+# Molecular display of amino acids
+```{r}
+library(igraph)
+atom.coordinates<-atom_elety[,c("resid","x","y","z")]
+.rowNamesDF(atom.coordinates,make.names=T) <-atom.coordinates$resid 
+dis.atom<-dist(atom.coordinates[,c("x","y","z")],method="euclidean")
+M<-as.matrix(dis.atom)
+for(i in 1:nrow(M))
+for(j in 1:ncol(M))
+{if (M[i,j]> 15.000000)
+ {
+  M[i,j]=0
+ }
+else
+{ M[i,j]=1
+  }
+  }
+atom.graph<-graph_from_incidence_matrix(M)
+plot(atom.graph,vertex.color="cyan1",vertex.label=NA,main="Molecular display of amino acids")
+
+```
+
+
+
+## Number of edges & vertices & edge-density and Determining the diameter of graph
+```{r}
+vcount(atom.graph)
+ecount(atom.graph)
+diameter(atom.graph)
+edge_density(atom.graph)
+diam<-get_diameter(atom.graph,directed = T)
+as.vector(diam)
+class(diam)
+```
+
+
+
+## Histogram of node degree
+```{r}
+deg<-degree(atom.graph)
+hist(deg,breaks =9:vcount(atom.graph),main="Histogram of node degree",col="skyblue",xlim = c(0,100),ylim=c(0,20))
+```
+
+
+
+## Distribute the degrees of nodes based on their distance
+```{r}
+deg.dist<-degree_distribution(atom.graph,cumulative = T)
+plot(x=0:max(deg),y=deg.dist,pch=8,cex=1,col="orange",xlab="Degree",ylab="cumulative Frequenty"
+     ,main="Distribution of  nodes degree")
+```
+
+
+
+## Centrality 
+#This is helpful for calculating all centralities may be a resource-intensive and timconsuming task.
+```{r}
+deg1<-centr_degree(atom.graph,normalized = T)
+deg1
+
+```
+
+
+
+#Inverse of node's average distance to others in the network
+```{r}
+max(closeness(atom.graph,weights = NA))
+min(closeness(atom.graph,weights = NA))
+
+```
+
+
+
+#Number of geodesics that through the node or the edge.
+```{r}
+max(betweenness(atom.graph,directed = T,weights = NA))
+    
+```
+
+
+## Hubs
+#Hubs were expected to contain catalogs with a large number of outgoing links;while authorities would get many incoming links from hubs,presumably because of their high-quality relevant information
+```{r}
+library(igraph)
+hs<-hub_score(atom.graph,weights = NA)
+as<-authority_score(atom.graph,weights = NA)
+par(mfrow=c(1,2))
+plot(atom.graph,main="Hubs",vertex.color="pink",vertex.label=NA)
+plot(atom.graph,main="Authorities",vertex.color="green")
+```
+
+
+
+## Distance
+#The mean of the shortest distance between each pair of nodes in the network .we can also find the lenghth of all shortest path in the graph.
+```{r}
+max(distances(atom.graph,weights = NA))
+min(distances(atom.graph,weights = NA))
+
+mean_distance(atom.graph)
+```
+
+
+
+
+## Largest_cliques:cliques with max number of nodes
+```{r}
+library(igraph)
+net.atom<-as.undirected(atom.s.graph,mode="collapse")
+vcol<-rep("grey80",vcount(net.atom))
+vcol[unlist(largest_cliques(net.atom))]<-"gold"
+plot(as.undirected(net.atom),vertex.color=vcol,main="cliques with max number of nodes")
+```
+
+
+
+## CO-citation
+#CO-citation(for a couple of nodes,how many shared nominations they have)
+```{r}
+max(cocitation(atom.graph))
+```
+
+
+
+## Display the diameter of the graph of amino acid molecule
+```{r}
+library(igraph)
+vcol<-rep("wheat1",vcount(atom.graph))
+vcol[diam]<-"red"
+ecol<-rep("gray80",ecount(atom.graph))
+ecol[E(atom.graph,path = diam)]<-"orange"
+plot(atom.graph,vertex.color=vcol,edge.color=ecol,vertex.label=NA,main=" Diameter")
+```
+
+
+
+# Section 4
+# Display of hydrophobic amino acids in the molecule
+```{r}
+library(igraph)
+vcol<-rep("whitesmoke",vcount(atom.graph))
+vcol[(V(atom.graph)  %in%  V(atom.h.graph))]<-"gold2"
+ecol<-rep("gray80",ecount(atom.graph))
+plot(atom.graph,vertex.color=vcol,edge.color=ecol,main="Hydrophobic amino acids",vertex.label=NA)
+```
+
+
+
+# Display of amino acids of group "P" in the molecule
+```{r}
+library(igraph)
+vcol<-rep("snow1",vcount(atom.graph))
+vcol[(V(atom.graph)  %in%  V(atom.p.graph))]<-"red"
+ecol<-rep("gray80",ecount(atom.graph))
+
+plot(atom.graph,vertex.color=vcol,edge.color=ecol,main="amino asid of group p",vertex.label=NA)
+```
+
+
+
+# Display of amino acids of group "S" in the molecule
+```{r}
+library(igraph)
+vcol<-rep("snow1",vcount(atom.graph))
+vcol[(V(atom.graph)  %in%  V(atom.s.graph))]<-"cyan1"
+ecol<-rep("gray80",ecount(atom.graph))
+
+plot(atom.graph,vertex.color=vcol,edge.color=ecol,main="amino asid of group s",vertex.label=NA)
+```
+
+
+
+# Display of amino acids of group "C" in the molecule
+```{r}
+vcol<-rep("snow1",vcount(atom.graph))
+vcol[(V(atom.graph)  %in%  V(atom.c.graph))]<-"green"
+ecol<-rep("gray80",ecount(atom.graph))
+plot(atom.graph,vertex.color=vcol,edge.color=ecol,main="Amino asid of group c",vertex.label=NA)
+```
+
+
+
+
+# Investigation and comparison of amino acids in terms of location in the molecule
+#Amino acids with non-polar R group
+#Amino acids have a non-polar and aliphatic side: Amino acids This group has a non-polar hydrophobic side. Alanine, valine, leucine, and isoleucine are amino acids whose peripheral group tends to stay away from water molecules in the aquatic environment under normal body conditions and form hydrophobic clusters within the protein by hydrophobic interactions. As can be seen in the graph for this group, these amino acids have gathered in the central part.
+###The group, which includes tyrosine, phenylalanine and tryptophan, is relatively hydrophobic. Tyrosine is able to form hydrogen bonds due to the hydroxyl group in its side chain and is therefore considered an important functional group in some enzymes. Tyrosine has higher polar properties due to the hydroxyl group and tryptophan due to the nitrogen in its insulating ring compared to phenylalanine. One of the most important properties of the first two amino acids (and less intense in phenylalanine) is the ability to absorb ultraviolet light.
+
+#Amino acids of group "P"
+#PProline is an amino acid that, unlike other amino acids, has a specific structure, and its amino group binds to the side chains, reducing its flexibility and using it in specific protein regions that require non-flexibility. It happens
+
+#Glycine, as the smallest amino acid, has no role in hydrophobic interactions due to its very small structure, despite its non-polar structure.
+
+
+#Amino acid cysteine(amino acids of group "c")
+#By forming a disulfide bond, the two cysteine molecules are able to bind together, leading to the formation of a dimer called cysteine, which is highly hydrophobic and is a key link in the structure of some proteins.
+
+#Amino acids of group "S"
+#Amino acids have an unbalanced polar lateral group: These amino acids are able to interact with water molecules and form hydrogen bonds through their polar side groups. Serine and threonine are able to interact with water through the hydroxyl group, cysteine through the sulfhydryl group, glutamine, and asparagin through the amide group in their side chains. Asparagine and glutamine are the amide forms of the two amino acids aspartate and glutamate. And as I see it, they are mostly seen on the outside of the molecule.
+```{r}
+library(igraph)
+par(mfrow=c(2,2))
+
+vcol<-rep("whitesmoke",vcount(atom.graph))
+vcol[(V(atom.graph)  %in%  V(atom.h.graph))]<-"gold3"
+ecol<-rep("gray80",ecount(atom.graph))
+plot(atom.graph,vertex.color=vcol,edge.color=ecol,main="Hydrophobic amino acids",vertex.label=NA)
+
+
+vcol<-rep("snow1",vcount(atom.graph))
+vcol[(V(atom.graph)  %in%  V(atom.p.graph))]<-"red"
+ecol<-rep("gray80",ecount(atom.graph))
+plot(atom.graph,vertex.color=vcol,edge.color=ecol,main="Amino acids of group p",vertex.label=NA)
+
+
+vcol<-rep("whitesmoke",vcount(atom.graph))
+vcol[(V(atom.graph)  %in%  V(atom.s.graph))]<-"blue"
+ecol<-rep("gray80",ecount(atom.graph))
+plot(atom.graph,vertex.color=vcol,edge.color=ecol,main="amino acids of group s",vertex.label=NA)
+
+vcol<-rep("snow1",vcount(atom.graph))
+vcol[(V(atom.graph)  %in%  V(atom.c.graph))]<-"green"
+ecol<-rep("gray80",ecount(atom.graph))
+plot(atom.graph,vertex.color=vcol,edge.color=ecol,main="Amino acids of group c",vertex.label=NA)
+
+```
+
+
+
+# Investigating and comparing the position of amino acids with the analysis of their degree distribution
+#Distribution of Hydrophobic amino acids
+#as can be seen from the distribution of hydrophobic amino acid grades, these molecules have a higher degree of distribution, indicating that they are centered. And as mentioned, tyrosine amino acids show higher polar properties due to the hydroxyl group and tryptophan due to the nitrogen in their inner ring than phenylalanine. And so we expect higher levels for them.
+
+#Distribution of amino acid node degrees of group p
+#due to the special properties of the amino acids of group p (cysteine and glycine), the distribution of lower and lower frequencies was expected, which is quite evident as shown in their histogram.
+
+#Distribution of amino acid node degrees of group S
+#due to their polar lateral groups, these amino acids are able to interact with water molecules and form hydrogen bonds.Due to this feature, it is expected that the distribution of degrees and frequency will be relatively higher, which is well illustrated in its histogram diagram.
+
+#Distribution of amino acid node degrees of group C
+#due to the characteristic of the amino acid cysteine, the distribution of degrees and frequency is much lower, which is well illustrated in its histogram diagram.
+
+```{r}
+library(igraph)
+par(mfrow=c(2,2))
+
+deg.h<-degree(atom.h.graph)
+hist(deg.h,breaks = 1:vcount(atom.h.graph),main="Histogram of node degree of hydrophobic amino acids",col="yellow1",xlim=c(0,50),ylim=c(0,12))
+
+deg.p<-degree(atom.p.graph)
+hist(deg.p,breaks =0:vcount(atom.p.graph),main="Histogram of node degree of group p",col="violetred",xlim=c(0,10),ylim=c(0,10))
+
+deg.s<-degree(atom.s.graph)
+hist(deg.s,breaks = 1:vcount(atom.s.graph),xlim=c(0,50),ylim=c(0,25),main="Histogram of node degree  of group s",col="orange")
+
+deg.c<-degree(atom.c.graph)
+hist(deg.c,breaks =0:vcount(atom.c.graph),xlim=c(0,5),ylim=c(0,7),main="Histogram of node degree of group c",col="pink")
+
+```
+
+
+
+# We can extract the distance to a node or set of nodes we are interested in.
+```{r}
+library(igraph)
+dist.from.atom<-distances(atom.graph,v=V(atom.graph),to=V(atom.graph),weights=NA)
+Oranges<-colorRampPalette(c("snow1","red"))
+col<-Oranges(max(dist.from.atom)+1)
+col<-col[dist.from.atom+1]
+plot(atom.graph,vertex.color=col,edge.arrow.size=.6,main="Distance of amino asid")
+```
+
+
+
+# Community
+#Community detection based on edge betweenness(Newman-Girvan)High-betweenness edges are removed sequentially and the best partitioning of the network is selected.
+```{r}
+library(igraph)
+ceb1<-cluster_edge_betweenness(atom.h.graph)
+class(ceb1)
+length(ceb1)
+modularity(ceb1)
+
+ceb2<-cluster_edge_betweenness(atom.p.graph)
+length(ceb2)
+modularity(ceb2)
+```
+
+
+
+#Coummunity detection based on greedy optimization of modularity
+```{r}
+library(igraph)
+cfg<-cluster_fast_greedy(atom.graph)
+colors<-adjustcolor(c("pink","tomato","gold","yellowgreen"),alpha=.6)
+plot(cfg,as.undirected(atom.graph),color=colors,main=" greedy cluster of amino asid")
+```
+
+
+
+
+#community detection based on propagating labels
+```{r}
+library(igraph)
+clp<-cluster_label_prop(atom.graph)
+plot(clp,atom.graph,vertex.label=NA,main="cluster of amino asid")
+```
+
+
+
+
+#Community detection based  on greedy optimization of modularity for hydrophobic amino acids
+```{r}
+library(igraph)
+par(mfrow=c(1,2))
+clp<-cluster_label_prop(atom.h.graph)
+cfg<-cluster_fast_greedy(atom.h.graph)
+plot(clp,atom.h.graph,vertex.label=NA,main="cluster of amino asid group h")
+plot(cfg,as.undirected(atom.h.graph),main="greedy cluster of amino asid of group h" )
+```
+
+
+
+#community detection based  on greedy optimization of modularity for hydrophobic amino acids
+```{r}
+library(igraph)
+clp<-cluster_label_prop(atom.s.graph)
+plot(clp,atom.s.graph,main="cluster of amino asid of group s")
+
+```
+
+
+
+#community detection based  on greedy optimization of modularity for amino acids of group "S"
+```{r}
+library(igraph)
+cfg<-cluster_fast_greedy(atom.s.graph)
+plot(cfg,as.undirected(atom.s.graph),main="greedy cluster of amino asid of group s")
+```
+
+
+
+# K-core
+#k-core decomposition the k-core is the maximal subgraph in which every node has degree of at least k.the result here gives the corness of each vertex in the network.
+```{r}
+kc<-coreness(atom.graph)
+ecol<-rep("gray",ecount(atom.graph))
+plot(atom.graph,vertex.size=.5*kc,vertex.label=kc,edge.color=ecol,vertex.color=colors[kc],main="K-core of amino asid")
+```
+
+
+
+#The result here gives the corness of each vertex in the network of hydrophobic amino acids.
+```{r}
+kc<-coreness(atom.h.graph)
+plot(atom.h.graph,vertex.size=2*kc,vertex.label=kc,vertex.color=colors[kc],main="K-core of amino asid of group h")
+```
+
+
+
+#The result here gives the corness of each vertex in the network of amino acids of group "P"
+```{r}
+kc<-coreness(atom.p.graph)
+plot(atom.p.graph,vertex.size=5*kc,vertex.label=kc,vertex.color=colors[kc],main="K-core of amino asid of group p")
+```
+
+
+
+#The result here gives the corness of each vertex in the network of amino acids of group "S"
+```{r}
+kc<-coreness(atom.s.graph)
+plot(atom.s.graph,vertex.size=2*kc,vertex.label=.5*kc,vertex.color=colors[kc],main="K-core of amino asid of group s")
+```
+
+
+ 
+# Assortativity and Homophily
+#Homophily:the tendency of nodes to connect to others who are similar on same variable.
+#assortativity_nominal() is for categorical variables 
+#assortativity()checks assortativity in node degrees.
+```{r}
+assortativity_nominal(atom.graph,V(atom.graph))
+assortativity_degree(atom.graph)
+```
+
+
+
+# Assortativity()checks assortativity in node degrees.
+```{r}
+assortativity_degree(atom.h.graph)
+assortativity_degree(atom.p.graph)
+assortativity_degree(atom.s.graph)
+assortativity_degree(atom.c.graph)
+```
+
+
